@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ff5f8f" />
+  <title>Sumana, Let Me Make It Up To You</title>
+
+  <style>
+    :root {
+      --pink: #ff5f8f;
+      --pink-dark: #ef3d78;
+      --purple: #8d62ff;
+      --cream: #fff9fb;
+      --ink: #34202d;
+      --muted: #7a5d6d;
+      --card: rgba(255, 255, 255, 0.84);
+      --shadow: 0 22px 58px rgba(92, 35, 66, 0.15);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      color: var(--ink);
+      font-family: Inter, ui-rounded, "SF Pro Rounded", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 8% 8%, rgba(255, 95, 143, .28), transparent 31%),
+        radial-gradient(circle at 91% 13%, rgba(141, 98, 255, .18), transparent 28%),
+        linear-gradient(135deg, #fffafd, #fff1f6 48%, #f7f1ff);
+    }
+
+    button, a { font: inherit; }
+
+    .app {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(50px) scale(.985);
+      transition: opacity .35s ease, transform .45s ease;
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0) scale(1);
+      z-index: 2;
+    }
+
+    .screen.exit-left {
+      transform: translateX(-50px) scale(.985);
+    }
+
+    .card {
+      width: min(920px, 100%);
+      max-height: calc(100vh - 56px);
+      overflow-y: auto;
+      padding: clamp(28px, 5vw, 52px);
+      border: 1px solid rgba(255,255,255,.95);
+      border-radius: 32px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      text-align: center;
+      scrollbar-width: thin;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      padding: 9px 15px;
+      border-radius: 999px;
+      color: var(--pink-dark);
+      background: rgba(255, 95, 143, .12);
+      font-size: .80rem;
+      font-weight: 900;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 22px 0 20px;
+      font-size: clamp(2.7rem, 8vw, 5.8rem);
+      line-height: .95;
+      letter-spacing: -.06em;
+    }
+
+    h2 {
+      margin: 18px 0 10px;
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      letter-spacing: -.045em;
+    }
+
+    .gradient {
+      color: transparent;
+      background: linear-gradient(90deg, var(--pink-dark), var(--purple));
+      background-clip: text;
+      -webkit-background-clip: text;
+    }
+
+    .copy {
+      max-width: 735px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: clamp(1.03rem, 2vw, 1.28rem);
+      line-height: 1.72;
+    }
+
+    .copy strong { color: var(--ink); }
+
+    .question {
+      margin: 24px 0 0;
+      font-size: clamp(1.12rem, 2.4vw, 1.42rem);
+      font-weight: 900;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 25px;
+    }
+
+    .date-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .choice {
+      position: relative;
+      min-height: 112px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 20px;
+      border: 2px solid transparent;
+      border-radius: 22px;
+      color: var(--ink);
+      background: rgba(255, 255, 255, .88);
+      cursor: pointer;
+      text-align: left;
+      transition: .2s ease;
+    }
+
+    .choice:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255, 95, 143, .35);
+      box-shadow: 0 14px 30px rgba(72, 37, 57, .10);
+    }
+
+    .choice.selected {
+      border-color: var(--pink-dark);
+      background: linear-gradient(135deg, rgba(255, 95, 143, .15), rgba(141, 98, 255, .10));
+      box-shadow: 0 14px 34px rgba(239, 61, 120, .17);
+    }
+
+    .choice.selected::after {
+      content: "✓";
+      position: absolute;
+      top: 12px;
+      right: 13px;
+      width: 27px;
+      height: 27px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: white;
+      background: var(--pink-dark);
+      font-weight: 950;
+    }
+
+    .emoji {
+      width: 42px;
+      flex: 0 0 42px;
+      font-size: 1.8rem;
+      line-height: 1;
+    }
+
+    .choice strong {
+      display: block;
+      font-size: 1.08rem;
+      line-height: 1.35;
+    }
+
+    .date-choice {
+      min-height: 136px;
+      justify-content: center;
+      flex-direction: column;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .date-choice .month {
+      color: var(--pink-dark);
+      font-size: .76rem;
+      font-weight: 950;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+
+    .date-choice .day {
+      font-size: 2rem;
+      font-weight: 950;
+      letter-spacing: -.04em;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 13px;
+      margin-top: 30px;
+    }
+
+    .btn {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      border: 0;
+      border-radius: 999px;
+      padding: 15px 24px;
+      cursor: pointer;
+      text-decoration: none;
+      font-weight: 900;
+      transition: .22s ease;
+    }
+
+    .btn:hover { transform: translateY(-2px) scale(1.015); }
+
+    .btn-primary {
+      color: white;
+      background: linear-gradient(90deg, var(--pink-dark), #ff846e);
+      box-shadow: 0 13px 30px rgba(239, 61, 120, .27);
+    }
+
+    .btn-light {
+      color: var(--ink);
+      background: white;
+      box-shadow: 0 10px 26px rgba(72, 37, 57, .10);
+    }
+
+    .progress-wrap {
+      position: fixed;
+      z-index: 20;
+      top: 18px;
+      left: 50%;
+      width: min(500px, 72vw);
+      transform: translateX(-50%);
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.6);
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(65,31,50,.08);
+    }
+
+    .progress {
+      height: 100%;
+      width: 14.28%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--pink-dark), var(--purple));
+      transition: width .35s ease;
+    }
+
+    .summary-box {
+      min-height: 155px;
+      margin: 24px 0;
+      padding: 22px;
+      border-radius: 22px;
+      color: var(--muted);
+      background: white;
+      box-shadow: inset 0 0 0 1px rgba(90, 49, 74, .08);
+      line-height: 1.75;
+      text-align: left;
+    }
+
+    .summary-box strong { color: var(--ink); }
+
+    .tiny {
+      margin: 15px 0 0;
+      color: var(--muted);
+      font-size: .92rem;
+      font-weight: 800;
+    }
+
+    .floating {
+      position: fixed;
+      z-index: 1;
+      bottom: -45px;
+      pointer-events: none;
+      opacity: .18;
+      animation: floatUp linear forwards;
+    }
+
+    @keyframes floatUp {
+      from { transform: translateY(0) rotate(0deg) scale(.8); opacity: 0; }
+      12% { opacity: .21; }
+      to { transform: translateY(-120vh) rotate(340deg) scale(1.35); opacity: 0; }
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .toast {
+      position: fixed;
+      z-index: 60;
+      left: 50%;
+      bottom: 28px;
+      padding: 12px 18px;
+      border-radius: 999px;
+      color: white;
+      background: #2e1528;
+      opacity: 0;
+      transform: translateX(-50%) translateY(18px);
+      transition: .25s ease;
+      pointer-events: none;
+      font-weight: 850;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 760px) {
+      .screen { padding: 18px; }
+      .card {
+        max-height: calc(100vh - 36px);
+        padding: 26px 20px;
+        border-radius: 24px;
+      }
+
+      .choice-grid,
+      .date-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .date-choice { min-height: 104px; }
+
+      .buttons {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+      }
+
+      .progress-wrap {
+        top: 10px;
+        width: 76vw;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="progress-wrap">
+    <div class="progress" id="progress"></div>
+  </div>
+
+  <canvas id="confetti"></canvas>
+  <div class="toast" id="toast">Copied 💌</div>
+
+  <main class="app">
+    <section class="screen active" data-screen="0">
+      <div class="card">
+        <div class="eyebrow">A very serious apology from your boyfriend 💌</div>
+
+        <h1>Sumana, I’m <span class="gradient">so sorryyyyy.</span></h1>
+
+        <p class="copy">
+          I’m sorry for not wanting to stay past <strong>12 AM your time</strong> today.
+          I feel really bad. I know you’re an adult and can decide for yourself,
+          and I’m sorry, babe. I love youuuu <strong>so, so much.</strong>
+        </p>
+
+        <p class="question">
+          To let me make up for this, will you let me take you out on a full-day date?
+        </p>
+
+        <div class="buttons">
+          <button class="btn btn-primary" data-next>Yes, plan our date 💗</button>
+          <button class="btn btn-light" id="noButton">No</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="1">
+      <div class="card">
+        <div class="eyebrow">Step one</div>
+        <h2>Choose our date 📅</h2>
+
+        <div class="choice-grid date-grid" data-group="date" data-single="true">
+          <button class="choice date-choice" data-value="Saturday, 26 September 2026">
+            <span class="month">September</span>
+            <span class="day">26th</span>
+            <span>Saturday</span>
+          </button>
+
+          <button class="choice date-choice" data-value="Sunday, 27 September 2026">
+            <span class="month">September</span>
+            <span class="day">27th</span>
+            <span>Sunday</span>
+          </button>
+
+          <button class="choice date-choice" data-value="Friday, 2 October 2026">
+            <span class="month">October</span>
+            <span class="day">2nd</span>
+            <span>Friday</span>
+          </button>
+
+          <button class="choice date-choice" data-value="Saturday, 3 October 2026">
+            <span class="month">October</span>
+            <span class="day">3rd</span>
+            <span>Saturday</span>
+          </button>
+        </div>
+
+        <div class="buttons">
+          <button class="btn btn-light" data-back>Back</button>
+          <button class="btn btn-primary" data-next>Next 💗</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="2">
+      <div class="card">
+        <div class="eyebrow">Step two</div>
+        <h2>Brunch, lunch or wine and dine? 😛</h2>
+
+        <div class="choice-grid" data-group="food" data-single="true">
+          <button class="choice" data-value="Brunch">
+            <div class="emoji">🥞</div>
+            <div><strong>Brunch</strong></div>
+          </button>
+
+          <button class="choice" data-value="Lunch">
+            <div class="emoji">🍝</div>
+            <div><strong>Lunch</strong></div>
+          </button>
+
+          <button class="choice" data-value="Wine and dine 😛">
+            <div class="emoji">🍷</div>
+            <div><strong>Wine and dine 😛</strong></div>
+          </button>
+        </div>
+
+        <div class="buttons">
+          <button class="btn btn-light" data-back>Back</button>
+          <button class="btn btn-primary" data-next>Next 💗</button>
+        </div>
+      </div>
+    </section>
+
+
+    <section class="screen" data-screen="3">
+      <div class="card">
+        <div class="eyebrow">Step three</div>
+        <h2>Shopping firsttttt 🛍️</h2>
+        <p class="copy">
+          I’m taking u to buy clothes before we go out — and yes,
+          <strong>I will buy u something :PPPP</strong>
+        </p>
+
+        <div class="choice-grid" data-group="shopping" data-single="true">
+          <button class="choice" data-value="Shambo buys Sumana clothes">
+            <div class="emoji">💳</div>
+            <div><strong>Yes, buy me clothes :PPPP</strong></div>
+          </button>
+
+          <button class="choice" data-value="Sumana chooses whatever she wants">
+            <div class="emoji">👗</div>
+            <div><strong>I choose what u buy me</strong></div>
+          </button>
+        </div>
+
+        <div class="buttons">
+          <button class="btn btn-light" data-back>Back</button>
+          <button class="btn btn-primary" data-next>Then we get drunk 😛</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="4">
+      <div class="card">
+        <div class="eyebrow">Step four</div>
+        <h2>Then what are we doing? 👀</h2>
+
+        <div class="choice-grid" data-group="activity" data-single="true">
+          <button class="choice" data-value="Drunk bowlinggggg">
+            <div class="emoji">🎳</div>
+            <div><strong>Drunk bowlinggggg</strong></div>
+          </button>
+
+          <button class="choice" data-value="Drunk clubbinggggg">
+            <div class="emoji">🪩</div>
+            <div><strong>Drunk clubbinggggg</strong></div>
+          </button>
+        </div>
+
+        <div class="buttons">
+          <button class="btn btn-light" data-back>Back</button>
+          <button class="btn btn-primary" data-next>Next 😛</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="5">
+      <div class="card">
+        <div class="eyebrow">Step five</div>
+        <h2>What happens when we come back? 😈</h2>
+        <p class="copy">Choose both. Obviously.</p>
+
+        <div class="choice-grid" data-group="after">
+          <button class="choice" data-value="Eat you out like insane">
+            <div class="emoji">😛</div>
+            <div><strong>Let me EAT YOUUUU OUT LIKE INSANE</strong></div>
+          </button>
+
+          <button class="choice" data-value="Make out like crazy">
+            <div class="emoji">💋</div>
+            <div><strong>MAKE OUTTTT LIKE CRAZYYYY</strong></div>
+          </button>
+        </div>
+
+        <div class="buttons">
+          <button class="btn btn-light" data-back>Back</button>
+          <button class="btn btn-primary" data-next>Next 💗</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="6">
+      <div class="card">
+        <div class="eyebrow">One more thing</div>
+        <h2>And you have to take care of me too</h2>
+
+        <div class="choice-grid" data-group="care" data-single="true">
+          <button class="choice" data-value="Yes">
+            <div><strong>Yes</strong></div>
+          </button>
+
+          <button class="choice" data-value="No">
+            <div><strong>No</strong></div>
+          </button>
+        </div>
+
+        <div class="buttons">
+          <button class="btn btn-light" data-back>Back</button>
+          <button class="btn btn-primary" data-next>Show me our date 💘</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="7">
+      <div class="card">
+        <div class="eyebrow">Your final answer, madam</div>
+        <h2 id="finalHeading">So… is it a date? 💘</h2>
+
+        <div class="summary-box" id="summaryBox">
+          Your date plan will appear here.
+        </div>
+
+        <div class="buttons">
+          <button class="btn btn-primary" id="yesButton">YES, take me out 💗</button>
+          <button class="btn btn-light" id="copyButton">Copy my choices</button>
+          <button class="btn btn-light" data-back>Back</button>
+        </div>
+
+        <p class="tiny">By pressing yes, u will LET ME SPOIL U ALL DAY 💗</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const screens = [...document.querySelectorAll(".screen")];
+    const progress = document.getElementById("progress");
+    let currentScreen = 0;
+
+    const selections = {
+      date: [],
+      food: [],
+      shopping: [],
+      activity: [],
+      after: [],
+      care: []
+    };
+
+    function showScreen(index) {
+      if (index < 0 || index >= screens.length) return;
+
+      screens[currentScreen].classList.remove("active");
+      screens[currentScreen].classList.add("exit-left");
+
+      setTimeout(() => {
+        screens[currentScreen].classList.remove("exit-left");
+        currentScreen = index;
+        screens[currentScreen].classList.add("active");
+        progress.style.width = `${((currentScreen + 1) / screens.length) * 100}%`;
+
+        if (currentScreen === screens.length - 1) {
+          updateSummary();
+        }
+      }, 180);
+    }
+
+    document.querySelectorAll("[data-next]").forEach(button => {
+      button.addEventListener("click", () => showScreen(currentScreen + 1));
+    });
+
+    document.querySelectorAll("[data-back]").forEach(button => {
+      button.addEventListener("click", () => showScreen(currentScreen - 1));
+    });
+
+    document.querySelectorAll("[data-group]").forEach(group => {
+      const groupName = group.dataset.group;
+      const single = group.dataset.single === "true";
+
+      group.querySelectorAll(".choice").forEach(choice => {
+        choice.addEventListener("click", () => {
+          if (single) {
+            group.querySelectorAll(".choice").forEach(c => c.classList.remove("selected"));
+            choice.classList.add("selected");
+          } else {
+            choice.classList.toggle("selected");
+          }
+
+          selections[groupName] = [...group.querySelectorAll(".choice.selected")]
+            .map(c => c.dataset.value);
+        });
+      });
+    });
+
+    document.getElementById("noButton").addEventListener("click", event => {
+      const messages = [
+        "That button is broken",
+        "Try the pink one, babe",
+        "No is unavailable today",
+        "Sumana pls",
+        "I said I’m sorrrrry"
+      ];
+
+      event.currentTarget.textContent =
+        messages[Math.floor(Math.random() * messages.length)];
+
+      event.currentTarget.style.transform =
+        `translate(${Math.random() * 48 - 24}px, ${Math.random() * 22 - 11}px)`;
+    });
+
+    function updateSummary() {
+      const date = selections.date[0] || "No date selected";
+      const food = selections.food[0] || "No food selected";
+      const shopping = selections.shopping[0] || "Shambo buys Sumana clothes";
+      const activity = selections.activity[0] || "No activity selected";
+      const after = selections.after.length
+        ? selections.after.join(" + ")
+        : "Nothing selected yet";
+      const care = selections.care[0] || "Still waiting for her answer";
+
+      document.getElementById("summaryBox").innerHTML = `
+        <strong>Date:</strong> ${date}<br>
+        <strong>Food:</strong> ${food}<br>
+        <strong>Shopping:</strong> ${shopping}<br>
+        <strong>What we are doing:</strong> ${activity}<br>
+        <strong>When we come back:</strong> ${after}<br>
+        <strong>And:</strong> ${care}
+      `;
+    }
+
+    function planText() {
+      const date = selections.date[0] || "Pick a date";
+      const food = selections.food[0] || "Pick food";
+      const shopping = selections.shopping[0] || "Shambo buys Sumana clothes";
+      const activity = selections.activity[0] || "Pick what we are doing";
+      const after = selections.after.length
+        ? selections.after.join(" + ")
+        : "Pick what happens after";
+      const care = selections.care[0] || "You still have to agree to take care of me";
+
+      return `SUMANA'S FULL-DAY DATE 💗
+
+Date: ${date}
+Food: ${food}
+Shopping: ${shopping}
+What we are doing: ${activity}
+When we come back: ${after}
+And: ${care}
+
+YES, you can spoil me all day 💗`;
+    }
+
+    document.getElementById("copyButton").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(planText());
+        showToast("Copied 💌");
+      } catch {
+        showToast("Screenshot your choices 💗");
+      }
+    });
+
+    document.getElementById("yesButton").addEventListener("click", () => {
+      updateSummary();
+      launchConfetti();
+      showToast("DATE ACCEPTED 💗");
+      document.getElementById("finalHeading").textContent = "SHE SAID YESSSSS 💗";
+    });
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function spawnHeart() {
+      const heart = document.createElement("div");
+      heart.className = "floating";
+      heart.textContent = Math.random() > .25 ? "💗" : "✨";
+      heart.style.left = `${Math.random() * 100}vw`;
+      heart.style.fontSize = `${14 + Math.random() * 22}px`;
+      heart.style.animationDuration = `${7 + Math.random() * 7}s`;
+      document.body.appendChild(heart);
+      setTimeout(() => heart.remove(), 15000);
+    }
+
+    setInterval(spawnHeart, 700);
+
+    const canvas = document.getElementById("confetti");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let animating = false;
+
+    function resizeCanvas() {
+      canvas.width = innerWidth * devicePixelRatio;
+      canvas.height = innerHeight * devicePixelRatio;
+      canvas.style.width = `${innerWidth}px`;
+      canvas.style.height = `${innerHeight}px`;
+      ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    }
+
+    addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti() {
+      particles = Array.from({ length: 170 }, () => ({
+        x: innerWidth / 2,
+        y: innerHeight * .72,
+        vx: (Math.random() - .5) * 14,
+        vy: -Math.random() * 13 - 5,
+        size: Math.random() * 8 + 5,
+        gravity: .2 + Math.random() * .12,
+        spin: Math.random() * .25,
+        angle: Math.random() * Math.PI,
+        shape: Math.random() > .3 ? "rect" : "heart",
+        color: ["#ef3d78", "#ff9db5", "#8d62ff", "#ffd166", "#ffffff"]
+          [Math.floor(Math.random() * 5)]
+      }));
+
+      if (!animating) {
+        animating = true;
+        animateConfetti();
+      }
+    }
+
+    function drawHeart(x, y, size, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(size / 18, size / 18);
+      ctx.beginPath();
+      ctx.moveTo(0, 5);
+      ctx.bezierCurveTo(-12, -3, -9, -14, 0, -8);
+      ctx.bezierCurveTo(9, -14, 12, -3, 0, 5);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.angle += p.spin;
+
+        if (p.shape === "heart") {
+          drawHeart(p.x, p.y, p.size, p.color);
+        } else {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * .62);
+          ctx.restore();
+        }
+      });
+
+      particles = particles.filter(p => p.y < innerHeight + 40);
+
+      if (particles.length) {
+        requestAnimationFrame(animateConfetti);
+      } else {
+        animating = false;
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+      }
+    }
+  </script>
+</body>
+</html>
